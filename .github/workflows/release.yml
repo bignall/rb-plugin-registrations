@@ -1,0 +1,58 @@
+name: Release
+
+# Push a tag like v0.1.1 to build the plugin zip and publish a GitHub release with it attached.
+# The tag must match the "Version:" header in rb-plugin-registrations.php.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          tools: composer:v2
+          coverage: none
+
+      - name: Check tag matches plugin version
+        id: version
+        run: |
+          VERSION="$(sed -n 's/^ \* Version: *//p' rb-plugin-registrations.php | tr -d '[:space:]')"
+          if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match plugin Version: ${VERSION}"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        run: composer install --no-interaction --no-progress && composer test
+
+      - name: Build zip
+        run: bin/build-zip.sh
+
+      - name: Smoke-check the zip
+        run: |
+          ZIP="dist/rb-plugin-registrations-${{ steps.version.outputs.version }}.zip"
+          unzip -tq "$ZIP"
+          mkdir -p /tmp/check && unzip -q "$ZIP" -d /tmp/check
+          find /tmp/check -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP="dist/rb-plugin-registrations-${{ steps.version.outputs.version }}.zip"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --verify-tag --title "RB Plugin Registrations ${{ steps.version.outputs.version }}" --generate-notes
+          fi

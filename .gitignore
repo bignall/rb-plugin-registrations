@@ -1,0 +1,6 @@
+*.zip
+.DS_Store
+/vendor/
+/dist/
+composer.lock
+.phpunit.result.cache

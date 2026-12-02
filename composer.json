@@ -1,0 +1,16 @@
+{
+	"name": "rbcreativesolutions/rb-plugin-registrations",
+	"description": "Receives plugin registrations and adds them to FluentCRM.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"php": ">=8.1"
+	},
+	"require-dev": {
+		"brain/monkey": "^2.6",
+		"phpunit/phpunit": "^9.6"
+	},
+	"scripts": {
+		"test": "phpunit"
+	}
+}
