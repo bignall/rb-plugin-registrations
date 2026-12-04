@@ -148,39 +148,26 @@ final class RegistrationTest extends TestCase {
 		);
 	}
 
-	public function test_new_contact_without_consent_is_transactional_and_on_no_list(): void {
-		$crm = $this->crm();
-		( new FluentCrmStore() )->save( $this->registration( false ) );
+	public function test_new_contact_is_pending_on_no_list_and_asked_to_confirm(): void {
+		foreach ( array( false, true ) as $marketing ) {
+			$contact = new FakeContact( 'pending' );
+			$crm     = $this->crmMaking( $contact );
 
-		$data = $crm->saved[0];
-		self::assertSame( 'transactional', $data['status'] );
-		self::assertSame( array( 'Plugin registered', 'Plugin: where-to-buy' ), $data['tags'] );
-		self::assertArrayNotHasKey( 'lists', $data );
-		self::assertSame( 'Rosa', $data['first_name'] );
+			( new FluentCrmStore() )->save( $this->registration( $marketing ) );
+
+			$data = $crm->saved[0];
+			self::assertSame( 'pending', $data['status'] );
+			self::assertArrayNotHasKey( 'lists', $data, 'Lists wait until they confirm.' );
+			self::assertSame( 'Rosa', $data['first_name'] );
+			self::assertSame( array( 'pending' ), $contact->doubleOptins );
+			self::assertSame(
+				$marketing ? array( 'Plugin registered', 'Plugin: where-to-buy', 'Plugin news requested' ) : array( 'Plugin registered', 'Plugin: where-to-buy' ),
+				$data['tags']
+			);
+		}
 	}
 
-	public function test_new_contact_with_consent_is_pending_and_gets_double_optin(): void {
-		$crm     = $this->crm();
-		$contact = new FakeContact( 'pending' );
-		$crm->existing = null;
-		Functions\when( 'FluentCrmApi' )->justReturn(
-			new class( $contact, $crm ) extends FakeContacts {
-				public function __construct( private FakeContact $made, private FakeContacts $log ) {}
-				public function createOrUpdate( array $data ) {
-					$this->log->saved[] = $data;
-					return $this->made;
-				}
-			}
-		);
-
-		( new FluentCrmStore() )->save( $this->registration( true ) );
-
-		self::assertSame( 'pending', $crm->saved[0]['status'] );
-		self::assertSame( array( 'Plugin news' ), $crm->saved[0]['lists'] );
-		self::assertSame( array( 'pending' ), $contact->doubleOptins );
-	}
-
-	public function test_subscriber_is_never_downgraded_or_re_asked(): void {
+	public function test_subscriber_joins_lists_now_and_is_never_downgraded_or_re_asked(): void {
 		$contact = new FakeContact( 'subscribed', 'Rosina' );
 		$crm     = $this->crm( $contact );
 
@@ -189,32 +176,81 @@ final class RegistrationTest extends TestCase {
 
 		self::assertArrayNotHasKey( 'status', $crm->saved[0] );
 		self::assertArrayNotHasKey( 'first_name', $crm->saved[0], 'An existing name is kept.' );
+		self::assertSame( array( 'Plugin registered' ), $crm->saved[0]['lists'] );
+		self::assertSame( array( 'Plugin registered', 'Plugin news' ), $crm->saved[1]['lists'] );
 		self::assertSame( 'subscribed', $contact->status );
 		self::assertSame( array(), $contact->doubleOptins );
 	}
 
-	public function test_transactional_or_unsubscribed_contact_who_ticks_the_box_is_asked_to_confirm(): void {
+	public function test_transactional_or_unsubscribed_contact_is_asked_to_confirm(): void {
 		foreach ( array( 'transactional', 'unsubscribed' ) as $status ) {
-			$contact = new FakeContact( $status );
-			$this->crm( $contact );
+			foreach ( array( false, true ) as $marketing ) {
+				$contact = new FakeContact( $status );
+				$crm     = $this->crm( $contact );
 
-			( new FluentCrmStore() )->save( $this->registration( true ) );
+				( new FluentCrmStore() )->save( $this->registration( $marketing ) );
 
-			self::assertSame( 'pending', $contact->status, $status );
-			self::assertSame( array( 'pending' ), $contact->doubleOptins, $status );
+				self::assertSame( 'pending', $contact->status, $status );
+				self::assertSame( array( 'pending' ), $contact->doubleOptins, $status );
+				self::assertArrayNotHasKey( 'lists', $crm->saved[0], $status );
+			}
 		}
 	}
 
 	public function test_bounced_or_complained_contact_is_left_alone(): void {
 		foreach ( array( 'bounced', 'complained', 'spammed' ) as $status ) {
 			$contact = new FakeContact( $status );
-			$this->crm( $contact );
+			$crm     = $this->crm( $contact );
 
 			( new FluentCrmStore() )->save( $this->registration( true ) );
 
 			self::assertSame( $status, $contact->status );
 			self::assertSame( array(), $contact->doubleOptins );
+			self::assertArrayNotHasKey( 'lists', $crm->saved[0] );
 		}
+	}
+
+	public function test_confirming_joins_the_lists_they_asked_for(): void {
+		$cases = array(
+			'registered only' => array( array( 'Plugin registered', 'Plugin: where-to-buy' ), array( 'Plugin registered' ) ),
+			'asked for news'  => array( array( 'Plugin registered', 'Plugin news requested' ), array( 'Plugin registered', 'Plugin news' ) ),
+		);
+		foreach ( $cases as $name => [ $tags, $lists ] ) {
+			$crm = $this->crm();
+			( new FluentCrmStore() )->confirmed( new FakeContact( 'subscribed', '', '', $tags ) );
+
+			self::assertSame( array( 'email' => 'rosa@example.com', 'lists' => $lists ), $crm->saved[0], $name );
+		}
+	}
+
+	public function test_confirming_without_registering_changes_nothing(): void {
+		$crm = $this->crm();
+		( new FluentCrmStore() )->confirmed( new FakeContact( 'subscribed', '', '', array( 'Newsletter' ) ) );
+		( new FluentCrmStore() )->confirmed( null );
+
+		self::assertSame( array(), $crm->saved );
+	}
+
+	public function test_listens_for_both_confirmation_hooks(): void {
+		$store = new FluentCrmStore();
+		$store->register();
+		foreach ( FluentCrmStore::CONFIRMED_HOOKS as $hook ) {
+			self::assertSame( 10, has_action( $hook, array( $store, 'confirmed' ) ), $hook );
+		}
+	}
+
+	private function crmMaking( FakeContact $contact ): FakeContacts {
+		$log = new FakeContacts();
+		Functions\when( 'FluentCrmApi' )->justReturn(
+			new class( $contact, $log ) extends FakeContacts {
+				public function __construct( private FakeContact $made, private FakeContacts $log ) {}
+				public function createOrUpdate( array $data ) {
+					$this->log->saved[] = $data;
+					return $this->made;
+				}
+			}
+		);
+		return $log;
 	}
 }
 

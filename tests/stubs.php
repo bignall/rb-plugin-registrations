@@ -26,7 +26,11 @@ class WP_REST_Response {
 /** A FluentCRM contact. */
 class FakeContact {
 	public array $doubleOptins = array();
-	public function __construct( public string $status = 'subscribed', public string $first_name = '', public string $last_name = '' ) {}
+	public array $tags = array();
+	public string $email = 'rosa@example.com';
+	public function __construct( public string $status = 'subscribed', public string $first_name = '', public string $last_name = '', array $tags = array() ) {
+		foreach ( $tags as $title ) { $this->tags[] = (object) array( 'title' => $title ); }
+	}
 	public function updateStatus( string $status ): self { $this->status = $status; return $this; }
 	public function sendDoubleOptinEmail(): bool { $this->doubleOptins[] = $this->status; return true; }
 }
