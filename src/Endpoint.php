@@ -63,9 +63,11 @@ final class Endpoint {
 	public static function allowedPlugins(): array {
 		$slugs = array(
 			'where-to-buy',
-			'where-to-buy-pro',
+			'where-to-buy-affiliate-tools',
+			'where-to-buy-pro', // Before 0.4.0 of Where to Buy Affiliate Tools.
 			'where-to-buy-templates',
-			'aff-link-cloaker',
+			'offer-link-cloaker',
+			'aff-link-cloaker', // Before Offer Link Cloaker 0.5.0.
 			'todo-hub',
 			'pulse-question',
 			'rb-site-kit',
