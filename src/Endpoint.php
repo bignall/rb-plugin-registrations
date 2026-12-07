@@ -62,7 +62,10 @@ final class Endpoint {
 	 */
 	public static function allowedPlugins(): array {
 		$slugs = array(
-			'where-to-buy',
+			'pickshelf',
+			'pickshelf-affiliate-tools',
+			'pickshelf-templates',
+			'where-to-buy', // Before PickShelf 0.15.0.
 			'where-to-buy-affiliate-tools',
 			'where-to-buy-pro', // Before 0.4.0 of Where to Buy Affiliate Tools.
 			'where-to-buy-templates',

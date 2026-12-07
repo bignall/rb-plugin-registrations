@@ -92,6 +92,14 @@ final class RegistrationTest extends TestCase {
 		);
 	}
 
+	public function test_pickshelf_plugins_and_their_old_names_may_register(): void {
+		foreach ( array( 'pickshelf', 'pickshelf-affiliate-tools', 'pickshelf-templates', 'where-to-buy', 'where-to-buy-templates' ) as $plugin ) {
+			$result = $this->endpoint()->check( $this->body( array( 'plugin' => $plugin ) ) );
+			self::assertIsArray( $result, $plugin );
+			self::assertSame( $plugin, $result['plugin'] );
+		}
+	}
+
 	public function test_rejects_bad_input(): void {
 		$cases = array(
 			'invalid_body'   => 'not json',
