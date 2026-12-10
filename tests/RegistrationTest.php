@@ -100,6 +100,12 @@ final class RegistrationTest extends TestCase {
 		}
 	}
 
+	public function test_pulse_question_companion_may_register(): void {
+		$result = $this->endpoint()->check( $this->body( array( 'plugin' => 'pulse-question-companion' ) ) );
+		self::assertIsArray( $result );
+		self::assertSame( 'pulse-question-companion', $result['plugin'] );
+	}
+
 	public function test_rejects_bad_input(): void {
 		$cases = array(
 			'invalid_body'   => 'not json',

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       RB Plugin Registrations
  * Description:       Receives free registrations from RB Creative Solutions plugins and adds them to FluentCRM. Registrants confirm by email, then join the lists that start their email sequences.
- * Version:           0.2.2
+ * Version:           0.2.3
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            RB Creative Solutions

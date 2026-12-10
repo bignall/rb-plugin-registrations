@@ -73,6 +73,7 @@ final class Endpoint {
 			'aff-link-cloaker', // Before Offer Link Cloaker 0.5.0.
 			'todo-hub',
 			'pulse-question',
+			'pulse-question-companion',
 			'rb-site-kit',
 			'ad-network',
 		);
