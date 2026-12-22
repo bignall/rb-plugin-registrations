@@ -74,6 +74,34 @@ final class SignupEndpoint {
 	}
 
 	/**
+	 * Extra lists people can tick on a site's confirmation page. Each has the list and tag its own
+	 * sign-up form uses, so they get the same emails either way.
+	 *
+	 * @return array<string, array{list: string, tag: string}>
+	 */
+	public static function extras(): array {
+		$extras = array(
+			'pulse-question'   => array( 'list' => 'Pulse Question Daily', 'tag' => 'PulseQuestion.com' ),
+			'cats'             => array( 'list' => 'Cats TipWorld Daily', 'tag' => 'Cats TipWorld' ),
+			'dogs'             => array( 'list' => 'Dogs TipWorld Daily', 'tag' => 'Dogs TipWorld' ),
+			'affiliate'        => array( 'list' => 'Affiliate TipWorld Daily', 'tag' => 'Affiliate TipWorld' ),
+			'marketing-tips'   => array( 'list' => 'Marketing TipWorld Daily', 'tag' => 'Marketing TipWorld' ),
+			'digest'           => array( 'list' => 'TipWorld Weekly Digest', 'tag' => 'TipWorld.org' ),
+			'power-niches'     => array( 'list' => 'Power Niches Course', 'tag' => 'Power Niches Enrolled' ),
+			'five-a-day'       => array( 'list' => '$5 A Day Course', 'tag' => '$5 A Day Enrolled' ),
+			'honest-affiliate' => array( 'list' => 'Honest Affiliate Course', 'tag' => 'Honest Affiliate Enrolled' ),
+			'welcome-list'     => array( 'list' => 'Welcome List Course', 'tag' => 'Welcome List Enrolled' ),
+		);
+
+		/**
+		 * Filters the extra lists.
+		 *
+		 * @param array<string, array<string, string>> $extras Lists by key.
+		 */
+		return (array) apply_filters( 'rbpr_signup_extras', $extras );
+	}
+
+	/**
 	 * Handle a sign-up.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -86,7 +114,15 @@ final class SignupEndpoint {
 
 		$params = $request->get_json_params();
 		$params = is_array( $params ) ? $params : array();
-		$email  = is_string( $params['email'] ?? null ) ? sanitize_email( $params['email'] ) : '';
+		if ( is_string( $params['key'] ?? null ) && '' !== $params['key'] ) {
+			$id      = ContactKey::contactId( $params['key'] );
+			$contact = $id ? FluentCrmApi( 'contacts' )->getContact( $id ) : null;
+			if ( ! $contact ) {
+				return new WP_Error( 'expired_key', 'That link has expired.', array( 'status' => 403 ) );
+			}
+			$params['email'] = (string) $contact->email;
+		}
+		$email = is_string( $params['email'] ?? null ) ? sanitize_email( $params['email'] ) : '';
 		if ( '' === $email || ! is_email( $email ) ) {
 			return new WP_Error( 'invalid_email', 'A valid email address is required.', array( 'status' => 400 ) );
 		}
@@ -104,6 +140,11 @@ final class SignupEndpoint {
 		if ( true === ( $params['marketing'] ?? false ) ) {
 			$lists[] = $site['marketing_list'];
 		}
+		$tags = array( $site['tag'] );
+		foreach ( array_intersect_key( self::extras(), array_flip( array_filter( (array) ( $params['extras'] ?? array() ), 'is_string' ) ) ) as $extra ) {
+			$lists[] = $extra['list'];
+			$tags[]  = $extra['tag'];
+		}
 		if ( ! $lists ) {
 			return new WP_Error( 'no_list', 'Choose at least one list.', array( 'status' => 400 ) );
 		}
@@ -115,7 +156,7 @@ final class SignupEndpoint {
 		}
 
 		$name = is_string( $params['name'] ?? null ) ? sanitize_text_field( $params['name'] ) : '';
-		$status = $this->save( $email, mb_substr( $name, 0, self::MAX_NAME_LENGTH ), $site, $lists );
+		$status = $this->save( $email, mb_substr( $name, 0, self::MAX_NAME_LENGTH ), $site, $lists, $tags );
 		if ( null === $status ) {
 			return new WP_Error( 'not_saved', 'The sign-up could not be saved.', array( 'status' => 500 ) );
 		}
@@ -129,9 +170,10 @@ final class SignupEndpoint {
 	 * @param string                $name  Full name, or ''.
 	 * @param array<string, string> $site  Site settings.
 	 * @param string[]              $lists List titles.
+	 * @param string[]              $tags  Tag titles.
 	 * @return string|null pending, confirmed or blocked; null if it wasn't saved.
 	 */
-	private function save( string $email, string $name, array $site, array $lists ): ?string {
+	private function save( string $email, string $name, array $site, array $lists, array $tags ): ?string {
 		$contacts = FluentCrmApi( 'contacts' );
 		$existing = $contacts->getContact( $email );
 		if ( $existing && in_array( $existing->status, self::BLOCKED, true ) ) {
@@ -146,7 +188,7 @@ final class SignupEndpoint {
 
 		$data = array(
 			'email' => $email,
-			'tags'  => array( $site['tag'] ),
+			'tags'  => $tags,
 			'lists' => $lists,
 		);
 		if ( ! $existing ) {

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       RB Plugin Registrations
  * Description:       Receives free registrations from RB Creative Solutions plugins, and newsletter sign-ups from Rosina's other sites, and adds them to FluentCRM. Registrants confirm by email, then join the lists that start their email sequences.
- * Version:           0.3.3
+ * Version:           0.4.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            RB Creative Solutions
@@ -22,6 +22,7 @@ require_once __DIR__ . '/src/ContactStore.php';
 require_once __DIR__ . '/src/FluentCrmStore.php';
 require_once __DIR__ . '/src/RateLimit.php';
 require_once __DIR__ . '/src/Endpoint.php';
+require_once __DIR__ . '/src/ContactKey.php';
 require_once __DIR__ . '/src/SignupEndpoint.php';
 require_once __DIR__ . '/src/ConfirmedVisitors.php';
 require_once __DIR__ . '/src/ConfirmedChoices.php';

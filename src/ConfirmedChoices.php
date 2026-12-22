@@ -12,7 +12,8 @@ namespace RBPluginRegistrations;
 /**
  * After someone confirms, FluentCRM sends them to the page set for their tag. When that is one of
  * the sign-up sites' confirmation pages, this adds `?joined=newsletter`, `?joined=marketing` or
- * `?joined=newsletter,marketing`, so the page can show only what they asked for.
+ * `?joined=newsletter,marketing`, so the page can show only what they asked for. It also adds a
+ * `key`, so they can join extra lists there without typing their email again.
  */
 final class ConfirmedChoices {
 
@@ -46,8 +47,12 @@ final class ConfirmedChoices {
 			}
 			$joined = array_keys( array_intersect( array( 'newsletter' => $site['list'], 'marketing' => $site['marketing_list'] ), $titles ) );
 			if ( $joined ) {
-				$config['after_conf_redirect_url'] = add_query_arg( 'joined', implode( ',', $joined ), $url );
+				$url = add_query_arg( 'joined', implode( ',', $joined ), $url );
 			}
+			if ( ! empty( $subscriber->id ) ) {
+				$url = add_query_arg( 'key', ContactKey::make( (int) $subscriber->id ), $url );
+			}
+			$config['after_conf_redirect_url'] = $url;
 			return $config;
 		}
 		return $config;
