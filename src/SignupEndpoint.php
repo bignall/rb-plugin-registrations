@@ -52,7 +52,7 @@ final class SignupEndpoint {
 	/**
 	 * Sites that may send sign-ups, and where theirs go.
 	 *
-	 * @return array<string, array{name: string, tag: string, list: string, marketing_list: string}>
+	 * @return array<string, array{name: string, tag: string, list: string, marketing_list: string, confirmed_page: string}>
 	 */
 	public static function sites(): array {
 		$sites = array(
@@ -61,6 +61,7 @@ final class SignupEndpoint {
 				'tag'            => 'RosinaBignall.com',
 				'list'           => 'Newsletter',
 				'marketing_list' => 'Marketing',
+				'confirmed_page' => 'https://rosinabignall.com/email-confirmed/',
 			),
 		);
 

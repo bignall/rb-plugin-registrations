@@ -45,6 +45,10 @@ It posts from the visitor's browser to the FluentCRM webhook "TipWorld footer si
 says `pending` or `subscribed`; `WebhookReply` lets tipworld.org's pages read it, so already confirmed
 people go to `/digest-confirmed/` instead of being told to check their inbox.
 
+After someone confirms, FluentCRM redirects them to the page set for the site's tag. If that is the
+site's `confirmed_page`, the plugin adds `?joined=newsletter`, `marketing` or `newsletter,marketing`, so
+the page can show only what they asked for.
+
 ## Course forms on this site
 
 Someone who already confirmed gets no confirmation email, so a Fluent Form with a double opt-in
