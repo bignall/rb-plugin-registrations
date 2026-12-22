@@ -28,15 +28,22 @@ limits each sending site to 20 requests an hour and each email address to 5 a da
 
 ## Newsletter sign-ups from other sites
 
-`POST /wp-json/rb-registrations/v1/signup` with JSON `email`, `name`, `site` and `marketing`. It adds
-the person to the site's list and tag (`SignupEndpoint::sites()`, filter `rbpr_signup_sites`), plus the
-marketing list if `marketing` is `true`, and answers `{"status": "..."}`:
+`POST /wp-json/rb-registrations/v1/signup` with JSON `email`, `name`, `site`, `marketing` and
+`newsletter`. It adds the person to the site's list and tag (`SignupEndpoint::sites()`, filter
+`rbpr_signup_sites`), plus the marketing list if `marketing` is `true`. Send `newsletter: false` with
+`marketing: true` to join only the marketing list. It answers `{"status": "..."}`:
 
 - `pending`: new, or not confirmed yet. FluentCRM sends the double opt-in email.
 - `confirmed`: already subscribed through another list. No email; the site shows its "you're confirmed" message.
 - `blocked`: bounced, complained or spam. Nothing changed.
 
 The site calls it from its server, so all its visitors share one address: 60 an hour per server, 5 a day per email.
+
+## The tipworld.org digest form
+
+It posts from the visitor's browser to the FluentCRM webhook "TipWorld footer signup". The webhook's reply
+says `pending` or `subscribed`; `WebhookReply` lets tipworld.org's pages read it, so already confirmed
+people go to `/digest-confirmed/` instead of being told to check their inbox.
 
 ## Course forms on this site
 
@@ -70,6 +77,7 @@ FluentCRM feed sends them straight to the page set for its tag in FluentCRM's do
 | Hook | Type | Purpose |
 | --- | --- | --- |
 | `rbpr_allowed_plugins` | filter | Plugin slugs allowed to register. |
+| `rbpr_webhook_origins` | filter | Sites whose pages may read a FluentCRM webhook's reply. Default `https://tipworld.org`. |
 | `rbpr_registered_tag` | filter | Tag every registrant gets. Default `Plugin registered`. |
 | `rbpr_registered_list` | filter | List every confirmed registrant joins. Default `Plugin registered`. |
 | `rbpr_news_requested_tag` | filter | Tag for registrants who ticked the box. Default `Plugin news requested`. |

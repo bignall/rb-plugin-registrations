@@ -94,6 +94,19 @@ final class SignupEndpoint {
 			return new WP_Error( 'unknown_site', 'Unknown site.', array( 'status' => 400 ) );
 		}
 
+		// Every sign-up joins the newsletter unless the site says otherwise. Only a real JSON true
+		// counts as consent to marketing.
+		$lists = array();
+		if ( false !== ( $params['newsletter'] ?? true ) ) {
+			$lists[] = $site['list'];
+		}
+		if ( true === ( $params['marketing'] ?? false ) ) {
+			$lists[] = $site['marketing_list'];
+		}
+		if ( ! $lists ) {
+			return new WP_Error( 'no_list', 'Choose at least one list.', array( 'status' => 400 ) );
+		}
+
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		if ( ! RateLimit::allow( 'signup_ip_' . md5( $ip ), self::PER_IP_PER_HOUR, HOUR_IN_SECONDS )
 			|| ! RateLimit::allow( 'signup_email_' . md5( strtolower( $email ) ), self::PER_EMAIL_PER_DAY, DAY_IN_SECONDS ) ) {
@@ -101,8 +114,7 @@ final class SignupEndpoint {
 		}
 
 		$name = is_string( $params['name'] ?? null ) ? sanitize_text_field( $params['name'] ) : '';
-		// Only a real JSON true counts as consent.
-		$status = $this->save( $email, mb_substr( $name, 0, self::MAX_NAME_LENGTH ), $site, true === ( $params['marketing'] ?? false ) );
+		$status = $this->save( $email, mb_substr( $name, 0, self::MAX_NAME_LENGTH ), $site, $lists );
 		if ( null === $status ) {
 			return new WP_Error( 'not_saved', 'The sign-up could not be saved.', array( 'status' => 500 ) );
 		}
@@ -110,15 +122,15 @@ final class SignupEndpoint {
 	}
 
 	/**
-	 * Add the person to the site's lists.
+	 * Add the person to the lists they chose.
 	 *
-	 * @param string                $email     Email address.
-	 * @param string                $name      Full name, or ''.
-	 * @param array<string, string> $site      Site settings.
-	 * @param bool                  $marketing Whether they ticked the marketing box.
+	 * @param string                $email Email address.
+	 * @param string                $name  Full name, or ''.
+	 * @param array<string, string> $site  Site settings.
+	 * @param string[]              $lists List titles.
 	 * @return string|null pending, confirmed or blocked; null if it wasn't saved.
 	 */
-	private function save( string $email, string $name, array $site, bool $marketing ): ?string {
+	private function save( string $email, string $name, array $site, array $lists ): ?string {
 		$contacts = FluentCrmApi( 'contacts' );
 		$existing = $contacts->getContact( $email );
 		if ( $existing && in_array( $existing->status, self::BLOCKED, true ) ) {
@@ -134,7 +146,7 @@ final class SignupEndpoint {
 		$data = array(
 			'email' => $email,
 			'tags'  => array( $site['tag'] ),
-			'lists' => $marketing ? array( $site['list'], $site['marketing_list'] ) : array( $site['list'] ),
+			'lists' => $lists,
 		);
 		if ( ! $existing ) {
 			$data['status'] = 'pending';

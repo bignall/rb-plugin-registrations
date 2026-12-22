@@ -77,6 +77,18 @@ final class SignupTest extends TestCase {
 		self::assertSame( array( 'Newsletter' ), $contacts->saved[0]['lists'] );
 	}
 
+	public function test_marketing_only_skips_the_newsletter(): void {
+		$contacts = new FakeContacts();
+		self::assertSame( array( 'status' => 'pending' ), $this->send( $contacts, array( 'newsletter' => false, 'marketing' => true ) )->data );
+		self::assertSame( array( 'Marketing' ), $contacts->saved[0]['lists'] );
+	}
+
+	public function test_no_list_chosen_saves_nothing(): void {
+		$contacts = new FakeContacts();
+		self::assertSame( 'no_list', $this->send( $contacts, array( 'newsletter' => false ) )->get_error_code() );
+		self::assertSame( array(), $contacts->saved );
+	}
+
 	public function test_confirmed_person_joins_without_an_email(): void {
 		$contact  = new FakeContact( 'subscribed', 'Rosie' );
 		$contacts = new FakeContacts( $contact );
