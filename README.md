@@ -38,6 +38,12 @@ marketing list if `marketing` is `true`, and answers `{"status": "..."}`:
 
 The site calls it from its server, so all its visitors share one address: 60 an hour per server, 5 a day per email.
 
+## The tipworld.org digest form
+
+It posts from the visitor's browser to the FluentCRM webhook "TipWorld footer signup". The webhook's reply
+says `pending` or `subscribed`; `WebhookReply` lets tipworld.org's pages read it, so already confirmed
+people go to `/digest-confirmed/` instead of being told to check their inbox.
+
 ## Course forms on this site
 
 Someone who already confirmed gets no confirmation email, so a Fluent Form with a double opt-in
@@ -70,6 +76,7 @@ FluentCRM feed sends them straight to the page set for its tag in FluentCRM's do
 | Hook | Type | Purpose |
 | --- | --- | --- |
 | `rbpr_allowed_plugins` | filter | Plugin slugs allowed to register. |
+| `rbpr_webhook_origins` | filter | Sites whose pages may read a FluentCRM webhook's reply. Default `https://tipworld.org`. |
 | `rbpr_registered_tag` | filter | Tag every registrant gets. Default `Plugin registered`. |
 | `rbpr_registered_list` | filter | List every confirmed registrant joins. Default `Plugin registered`. |
 | `rbpr_news_requested_tag` | filter | Tag for registrants who ticked the box. Default `Plugin news requested`. |
