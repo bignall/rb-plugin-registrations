@@ -62,10 +62,10 @@ final class Endpoint {
 	 */
 	public static function allowedPlugins(): array {
 		$slugs = array(
-			'pickshelf',
-			'pickshelf-affiliate-tools',
-			'pickshelf-templates',
-			'where-to-buy', // Before PickShelf 0.15.0.
+			'bignall-recommendation-shelf',
+			'bignall-recommendation-shelf-affiliate-tools',
+			'bignall-recommendation-shelf-templates',
+			'where-to-buy', // Before Recommendation Shelf 0.15.0.
 			'where-to-buy-affiliate-tools',
 			'where-to-buy-pro', // Before 0.4.0 of Where to Buy Affiliate Tools.
 			'where-to-buy-templates',
@@ -104,8 +104,8 @@ final class Endpoint {
 		}
 
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		if ( ! $this->allow( 'ip_' . md5( $ip ), self::PER_IP_PER_HOUR, HOUR_IN_SECONDS )
-			|| ! $this->allow( 'email_' . md5( strtolower( $registration['email'] ) ), self::PER_EMAIL_PER_DAY, DAY_IN_SECONDS ) ) {
+		if ( ! RateLimit::allow( 'ip_' . md5( $ip ), self::PER_IP_PER_HOUR, HOUR_IN_SECONDS )
+			|| ! RateLimit::allow( 'email_' . md5( strtolower( $registration['email'] ) ), self::PER_EMAIL_PER_DAY, DAY_IN_SECONDS ) ) {
 			return new WP_Error( 'rate_limited', 'Too many registrations. Please try again later.', array( 'status' => 429 ) );
 		}
 
@@ -156,23 +156,5 @@ final class Endpoint {
 			'marketing'  => true === ( $params['marketing'] ?? false ),
 			'plugin'     => $plugin,
 		);
-	}
-
-	/**
-	 * Count a request against a limit.
-	 *
-	 * @param string $key    Counter key.
-	 * @param int    $limit  Requests allowed in the window.
-	 * @param int    $window Window in seconds.
-	 * @return bool Whether this request is within the limit.
-	 */
-	private function allow( string $key, int $limit, int $window ): bool {
-		$name  = 'rbpr_rate_' . $key;
-		$count = (int) get_transient( $name );
-		if ( $count >= $limit ) {
-			return false;
-		}
-		set_transient( $name, $count + 1, $window );
-		return true;
 	}
 }
