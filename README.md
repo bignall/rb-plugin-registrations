@@ -28,9 +28,10 @@ limits each sending site to 20 requests an hour and each email address to 5 a da
 
 ## Newsletter sign-ups from other sites
 
-`POST /wp-json/rb-registrations/v1/signup` with JSON `email`, `name`, `site` and `marketing`. It adds
-the person to the site's list and tag (`SignupEndpoint::sites()`, filter `rbpr_signup_sites`), plus the
-marketing list if `marketing` is `true`, and answers `{"status": "..."}`:
+`POST /wp-json/rb-registrations/v1/signup` with JSON `email`, `name`, `site`, `marketing` and
+`newsletter`. It adds the person to the site's list and tag (`SignupEndpoint::sites()`, filter
+`rbpr_signup_sites`), plus the marketing list if `marketing` is `true`. Send `newsletter: false` with
+`marketing: true` to join only the marketing list. It answers `{"status": "..."}`:
 
 - `pending`: new, or not confirmed yet. FluentCRM sends the double opt-in email.
 - `confirmed`: already subscribed through another list. No email; the site shows its "you're confirmed" message.
