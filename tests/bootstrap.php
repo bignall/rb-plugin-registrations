@@ -19,6 +19,7 @@ require_once dirname( __DIR__ ) . '/src/ContactStore.php';
 require_once dirname( __DIR__ ) . '/src/FluentCrmStore.php';
 require_once dirname( __DIR__ ) . '/src/RateLimit.php';
 require_once dirname( __DIR__ ) . '/src/Endpoint.php';
+require_once dirname( __DIR__ ) . '/src/ContactKey.php';
 require_once dirname( __DIR__ ) . '/src/SignupEndpoint.php';
 require_once dirname( __DIR__ ) . '/src/ConfirmedVisitors.php';
 require_once dirname( __DIR__ ) . '/src/ConfirmedChoices.php';

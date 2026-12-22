@@ -49,6 +49,10 @@ After someone confirms, FluentCRM redirects them to the page set for the site's 
 site's `confirmed_page`, the plugin adds `?joined=newsletter`, `marketing` or `newsletter,marketing`, so
 the page can show only what they asked for.
 
+It also adds a signed `key`, valid for two days, that stands in for the person's email address. The page
+sends it to `/signup` as `key` instead of `email`, with `extras`: the keys of extra lists they ticked
+(`SignupEndpoint::extras()`, filter `rbpr_signup_extras`). A wrong or old key answers `expired_key`.
+
 ## Course forms on this site
 
 Someone who already confirmed gets no confirmation email, so a Fluent Form with a double opt-in
@@ -82,6 +86,7 @@ FluentCRM feed sends them straight to the page set for its tag in FluentCRM's do
 | --- | --- | --- |
 | `rbpr_allowed_plugins` | filter | Plugin slugs allowed to register. |
 | `rbpr_webhook_origins` | filter | Sites whose pages may read a FluentCRM webhook's reply. Default `https://tipworld.org`. |
+| `rbpr_signup_extras` | filter | Extra lists the confirmation page offers. |
 | `rbpr_registered_tag` | filter | Tag every registrant gets. Default `Plugin registered`. |
 | `rbpr_registered_list` | filter | List every confirmed registrant joins. Default `Plugin registered`. |
 | `rbpr_news_requested_tag` | filter | Tag for registrants who ticked the box. Default `Plugin news requested`. |
