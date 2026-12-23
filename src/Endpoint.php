@@ -69,7 +69,8 @@ final class Endpoint {
 			'where-to-buy-affiliate-tools',
 			'where-to-buy-pro', // Before 0.4.0 of Where to Buy Affiliate Tools.
 			'where-to-buy-templates',
-			'offer-link-cloaker',
+			'bignall-offer-links',
+			'offer-link-cloaker', // Before Bignall Offer Links 0.7.0.
 			'aff-link-cloaker', // Before Offer Link Cloaker 0.5.0.
 			'todo-hub',
 			'pulse-question',
